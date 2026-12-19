@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>晚餐轉盤</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;box-sizing:border-box;
+  background:#17453b;color:#fff8e8;font:18px/1.6 "Microsoft JhengHei UI","PingFang TC","Noto Sans TC",sans-serif}
+svg{width:150px}
+.go svg{animation:t 1.6s linear infinite}
+@keyframes t{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.go svg{animation:none}}
+h1{margin:20px 0 4px;font-size:28px;line-height:1.3}
+p{margin:0;max-width:24em}
+button{margin-top:20px;font:inherit;font-weight:700;color:#fff;background:#c8321f;border:3px solid #fff8e8;border-radius:8px;padding:8px 24px;cursor:pointer}
+</style>
+</head>
+<body class="go">
+<svg viewBox="-52 -52 104 104" aria-hidden="true"><circle r="51" fill="#fff8e8"/><g stroke="#fff8e8" stroke-width="2"><path d="M0 0V-47A47 47 0 0 1 40.7-23.5z" fill="#c8321f"/><path d="M0 0L40.7-23.5A47 47 0 0 1 40.7 23.5z" fill="#f2b632"/><path d="M0 0L40.7 23.5A47 47 0 0 1 0 47z" fill="#2f7d5b"/><path d="M0 0V47A47 47 0 0 1-40.7 23.5z" fill="#e2762b"/><path d="M0 0L-40.7 23.5A47 47 0 0 1-40.7-23.5z" fill="#3d6d8f"/><path d="M0 0L-40.7-23.5A47 47 0 0 1 0-47z" fill="#f0a08a"/></g></svg>
+<h1 id="h">正在打開晚餐轉盤</h1>
+<p id="p" aria-live="polite">等一下下就好</p>
+<button id="b" hidden>再試一次</button>
+<script>
+const $=id=>document.getElementById(id), API='https://api.github.com/repos/fairy0805/dinner-wheel/contents/url.txt?ref=main';
+const get=(u,o={},ms=9000)=>fetch(u,{cache:'no-store',signal:AbortSignal.timeout(ms),...o});
+const lists=[()=>get('/dinner-wheel/url.txt?t='+Date.now()),()=>get(API,{headers:{Accept:'application/vnd.github.raw'}})];
+async function open(){
+  document.body.className='go';$('b').hidden=true;$('h').textContent='正在打開晚餐轉盤';$('p').textContent='等一下下就好';
+  const tried=new Set();
+  for(const read of lists){
+    try{
+      const r=await read(), url=r.ok?(await r.text()).trim():'';
+      if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)||tried.has(url))continue;
+      tried.add(url);
+      if((await get(url+'/api/state')).ok)return location.replace(url+'/');
+    }catch(e){}
+  }
+  document.body.className='';$('h').textContent='現在連不到轉盤';
+  $('p').textContent='請看看家裡的電腦有沒有開著、有沒有連上網路。剛開機的話，等兩三分鐘再試。';$('b').hidden=false;
+}
+$('b').onclick=open;open();
+</script>
+</body>
+</html>
